@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RBLX Control Panel</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root {
+  --bg:#070b12;
+  --panel:#0f1726;
+  --panel2:#121c2e;
+  --text:#eef2ff;
+  --muted:#8b95ad;
+  --accent:#5b7cfa;
+  --good:#2ee59d;
+  --bad:#ff4d6d;
+  --line:#25324a;
+}
+
+* { box-sizing:border-box; font-family:Inter, ui-sans-serif, system-ui, Arial; }
+
+body {
+  margin:0;
+  background:
+    radial-gradient(circle at top left, rgba(91,124,250,.18), transparent 35%),
+    radial-gradient(circle at bottom right, rgba(124,58,237,.16), transparent 35%),
+    var(--bg);
+  color:var(--text);
+}
+
+button, input, textarea, select { font:inherit; }
+.hidden { display:none !important; }
+
+.login-wrap {
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+}
+
+.login-card {
+  width:400px;
+  background:rgba(15,23,38,.88);
+  border:1px solid var(--line);
+  border-radius:22px;
+  padding:30px;
+  box-shadow:0 30px 100px rgba(0,0,0,.45);
+  backdrop-filter:blur(14px);
+}
+
+.logo {
+  width:48px;
+  height:48px;
+  border-radius:14px;
+  background:linear-gradient(135deg,var(--accent),#7c3aed);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:900;
+  margin-bottom:16px;
+}
+
+h1,h2,h3 { margin:0; }
+
+.subtitle {
+  color:var(--muted);
+  margin:10px 0 24px;
+  line-height:1.5;
+}
+
+.btn {
+  width:100%;
+  border:0;
+  border-radius:13px;
+  padding:13px 14px;
+  color:white;
+  background:var(--accent);
+  cursor:pointer;
+  font-weight:800;
+  margin-top:10px;
+}
+
+.btn:hover { filter:brightness(1.08); }
+.btn.danger { background:var(--bad); }
+.btn.dark { background:#273147; }
+.btn.green { background:#16a34a; }
+.btn:disabled { opacity:.45; cursor:not-allowed; }
+
+.input {
+  width:100%;
+  background:var(--panel2);
+  border:1px solid var(--line);
+  color:var(--text);
+  border-radius:12px;
+  padding:12px 13px;
+  outline:none;
+  margin-top:10px;
+}
+
+.layout {
+  height:100vh;
+  display:grid;
+  grid-template-columns:290px 1fr;
+}
+
+.sidebar {
+  background:rgba(15,23,38,.92);
+  border-right:1px solid var(--line);
+  padding:20px;
+  overflow:auto;
+}
+
+.brand {
+  display:flex;
+  gap:12px;
+  align-items:center;
+  margin-bottom:22px;
+}
+
+.badge {
+  display:inline-flex;
+  border:1px solid var(--line);
+  background:var(--panel2);
+  color:var(--muted);
+  padding:6px 10px;
+  border-radius:999px;
+  font-size:12px;
+  margin-top:8px;
+}
+
+.main {
+  padding:22px;
+  overflow:auto;
+}
+
+.topbar {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:16px;
+  margin-bottom:18px;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:1.2fr .8fr;
+  gap:18px;
+}
+
+.card {
+  background:rgba(15,23,38,.86);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:18px;
+  box-shadow:0 20px 60px rgba(0,0,0,.22);
+}
+
+.card-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:14px;
+}
+
+.muted { color:var(--muted); }
+.status { margin-top:12px; color:var(--muted); font-size:13px; }
+
+.search-results {
+  margin-top:10px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.result {
+  padding:10px;
+  background:var(--panel2);
+  border:1px solid var(--line);
+  border-radius:12px;
+  cursor:pointer;
+}
+
+.result:hover { border-color:var(--accent); }
+
+.editor-field {
+  display:grid;
+  grid-template-columns:180px 1fr;
+  gap:12px;
+  align-items:start;
+  padding:12px 0;
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+
+.editor-field label {
+  color:var(--muted);
+  padding-top:10px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.editor-field textarea {
+  min-height:90px;
+  resize:vertical;
+}
+
+.audit-item {
+  padding:10px 0;
+  border-bottom:1px solid rgba(255,255,255,.06);
+  color:var(--muted);
+  font-size:13px;
+}
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns:1fr; }
+  .sidebar { border-right:0; border-bottom:1px solid var(--line); }
+  .grid { grid-template-columns:1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<div id="loginPage" class="login-wrap">
+  <div class="login-card">
+    <div class="logo">R</div>
+    <h1>RBLX Control Panel</h1>
+    <p class="subtitle">Sign in with an approved Roblox account. Only allowlisted owner/admin/mod accounts can enter.</p>
+    <button class="btn" onclick="robloxLogin()">Login with Roblox</button>
+    <div id="loginStatus" class="status"></div>
+  </div>
+</div>
+
+<div id="app" class="layout hidden">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">R</div>
+      <div>
+        <h3>Control Panel</h3>
+        <div id="roleBadge" class="badge">Not logged in</div>
+      </div>
+    </div>
+
+    <input id="searchInput" class="input" placeholder="Search player ID or username..." oninput="searchPlayersDebounced()"/>
+    <div id="searchResults" class="search-results"></div>
+
+    <hr style="border:0;border-top:1px solid var(--line);margin:18px 0;">
+
+    <input id="playerKey" class="input" placeholder="Player UserId / player_key"/>
+
+    <button class="btn" onclick="loadPlayer()">Load player</button>
+    <button id="saveBtn" class="btn green" onclick="savePlayer()">Save changes</button>
+    <button id="banBtn" class="btn danger" onclick="banPlayer()">Ban player</button>
+    <button class="btn dark" onclick="loadHistory()">Load history graph</button>
+    <button class="btn dark" onclick="loadAudit()">Load audit log</button>
+    <button class="btn dark" onclick="logout()">Logout</button>
+
+    <div id="sideStatus" class="status"></div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2>Player workspace</h2>
+        <div class="muted">Dynamic editor, analytics, audit logs.</div>
+      </div>
+      <div id="loadedPlayer" class="badge">No player loaded</div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <div class="card-header">
+          <h3>Player data editor</h3>
+          <span class="muted">Top-level snapshot fields</span>
+        </div>
+        <div id="editor" class="muted">Load a player to begin.</div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h3>Progress graph</h3>
+          <select id="metricSelect" class="input" style="width:190px;margin:0;" onchange="renderChart()"></select>
+        </div>
+        <canvas id="chart"></canvas>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:18px;">
+      <div class="card-header">
+        <h3>Audit log</h3>
+        <span class="muted">Latest activity</span>
+      </div>
+      <div id="auditList" class="muted">No audit loaded.</div>
+    </section>
+  </main>
+</div>
+
+<script>
+const API = "https://rblxdatabase.squaredfour.workers.dev";
+
+let token = localStorage.getItem("rblx_token");
+let role = localStorage.getItem("rblx_role");
+let org = localStorage.getItem("rblx_org");
+let username = localStorage.getItem("rblx_username");
+let historyRows = [];
+let chart = null;
+
+function setStatus(msg) {
+  document.getElementById("sideStatus").textContent = msg || "";
+}
+
+function showApp() {
+  document.getElementById("loginPage").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  document.getElementById("roleBadge").textContent =
+    `${role || "unknown"} · ${username || "Roblox"} · ${org || "default_org"}`;
+
+  const canEdit = role === "owner" || role === "admin";
+  const canBan = role === "owner" || role === "admin" || role === "mod";
+
+  document.getElementById("saveBtn").disabled = !canEdit;
+  document.getElementById("banBtn").disabled = !canBan;
+}
+
+function robloxLogin() {
+  location.href = API + "/auth/roblox/start";
+}
+
+function logout() {
+  localStorage.removeItem("rblx_token");
+  localStorage.removeItem("rblx_role");
+  localStorage.removeItem("rblx_org");
+  localStorage.removeItem("rblx_username");
+  location.href = location.origin + location.pathname;
+}
+
+(function handleRedirectToken() {
+  const params = new URLSearchParams(location.search);
+  const urlToken = params.get("token");
+  const urlRole = params.get("role");
+  const urlOrg = params.get("org");
+  const urlUsername = params.get("username");
+
+  if (urlToken) {
+    token = urlToken;
+    role = urlRole || "unknown";
+    org = urlOrg || "default_org";
+    username = urlUsername || "Roblox";
+
+    localStorage.setItem("rblx_token", token);
+    localStorage.setItem("rblx_role", role);
+    localStorage.setItem("rblx_org", org);
+    localStorage.setItem("rblx_username", username);
+
+    history.replaceState({}, "", location.origin + location.pathname);
+  }
+
+  if (token) showApp();
+})();
+
+function authHeaders(extra = {}) {
+  return { ...extra, Authorization: "Bearer " + token };
+}
+
+let searchTimer;
+function searchPlayersDebounced() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(searchPlayers, 250);
+}
+
+async function searchPlayers() {
+  const q = document.getElementById("searchInput").value.trim();
+  if (!q) {
+    document.getElementById("searchResults").innerHTML = "";
+    return;
+  }
+
+  const res = await fetch(API + "/admin/search?q=" + encodeURIComponent(q), {
+    headers: authHeaders()
+  });
+
+  if (!res.ok) {
+    setStatus("Search failed.");
+    return;
+  }
+
+  const data = await res.json();
+
+  document.getElementById("searchResults").innerHTML = data.map(p => `
+    <div class="result" onclick="selectPlayer('${escapeHtml(p.player_key)}')">
+      <strong>${escapeHtml(p.username || "Unknown")}</strong>
+      <div class="muted">${escapeHtml(p.player_key)}</div>
+    </div>
+  `).join("");
+}
+
+function selectPlayer(id) {
+  document.getElementById("playerKey").value = id;
+  document.getElementById("searchResults").innerHTML = "";
+}
+
+async function loadPlayer() {
+  const id = document.getElementById("playerKey").value.trim();
+  if (!id) return setStatus("Enter a player key.");
+
+  setStatus("Loading player...");
+
+  const res = await fetch(API + "/admin/player/" + encodeURIComponent(id), {
+    headers: authHeaders()
+  });
+
+  if (!res.ok) {
+    setStatus("Load failed.");
+    return;
+  }
+
+  const data = await res.json();
+
+  if (!data.length) {
+    setStatus("Player not found.");
+    return;
+  }
+
+  const row = data[0];
+  document.getElementById("loadedPlayer").textContent =
+    `${row.username || "Unknown"} · ${row.player_key}`;
+
+  renderEditor(row.snapshot || {});
+  setStatus("Loaded.");
+}
+
+function renderEditor(snapshot) {
+  const editor = document.getElementById("editor");
+  const entries = Object.entries(snapshot);
+
+  if (!entries.length) {
+    editor.innerHTML = "<div class='muted'>Empty snapshot.</div>";
+    return;
+  }
+
+  editor.innerHTML = entries.map(([key, value]) => {
+    const id = "field_" + encodeURIComponent(key);
+    const type = typeof value;
+
+    if (type === "boolean") {
+      return `
+        <div class="editor-field" data-key="${escapeHtml(key)}" data-kind="boolean">
+          <label>${escapeHtml(key)}</label>
+          <select id="${id}" class="input">
+            <option value="true" ${value ? "selected" : ""}>true</option>
+            <option value="false" ${!value ? "selected" : ""}>false</option>
+          </select>
+        </div>
+      `;
+    }
+
+    if (type === "number") {
+      return `
+        <div class="editor-field" data-key="${escapeHtml(key)}" data-kind="number">
+          <label>${escapeHtml(key)}</label>
+          <input id="${id}" class="input" type="number" value="${value}">
+        </div>
+      `;
+    }
+
+    if (type === "object" && value !== null) {
+      return `
+        <div class="editor-field" data-key="${escapeHtml(key)}" data-kind="json">
+          <label>${escapeHtml(key)}</label>
+          <textarea id="${id}" class="input">${escapeHtml(JSON.stringify(value, null, 2))}</textarea>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="editor-field" data-key="${escapeHtml(key)}" data-kind="string">
+        <label>${escapeHtml(key)}</label>
+        <input id="${id}" class="input" value="${escapeHtml(String(value ?? ""))}">
+      </div>
+    `;
+  }).join("");
+}
+
+function collectSnapshot() {
+  const rows = document.querySelectorAll(".editor-field");
+  const snapshot = {};
+
+  rows.forEach(row => {
+    const key = row.dataset.key;
+    const kind = row.dataset.kind;
+    const input = row.querySelector("input, textarea, select");
+    const value = input.value;
+
+    if (kind === "number") snapshot[key] = Number(value);
+    else if (kind === "boolean") snapshot[key] = value === "true";
+    else if (kind === "json") snapshot[key] = JSON.parse(value);
+    else snapshot[key] = value;
+  });
+
+  return snapshot;
+}
+
+async function savePlayer() {
+  const id = document.getElementById("playerKey").value.trim();
+  if (!id) return setStatus("Enter a player key.");
+
+  let snapshot;
+  try {
+    snapshot = collectSnapshot();
+  } catch {
+    setStatus("Invalid JSON in one of the object fields.");
+    return;
+  }
+
+  setStatus("Saving...");
+
+  const res = await fetch(API + "/admin/update", {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ playerKey: id, snapshot })
+  });
+
+  setStatus(res.ok ? "Saved." : "Save failed.");
+}
+
+async function banPlayer() {
+  const id = document.getElementById("playerKey").value.trim();
+  if (!id) return setStatus("Enter a player key.");
+
+  const reason = prompt("Ban reason?", "Manual ban");
+  if (reason === null) return;
+
+  const res = await fetch(API + "/admin/ban", {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ playerKey: id, reason })
+  });
+
+  setStatus(res.ok ? "Banned." : "Ban failed.");
+}
+
+async function loadHistory() {
+  const id = document.getElementById("playerKey").value.trim();
+  if (!id) return setStatus("Enter a player key.");
+
+  const res = await fetch(API + "/admin/history/" + encodeURIComponent(id), {
+    headers: authHeaders()
+  });
+
+  if (!res.ok) {
+    setStatus("History failed.");
+    return;
+  }
+
+  historyRows = await res.json();
+
+  const numericKeys = new Set();
+
+  historyRows.forEach(row => {
+    const snap = row.snapshot || {};
+    Object.entries(snap).forEach(([k, v]) => {
+      if (typeof v === "number") numericKeys.add(k);
+    });
+  });
+
+  const metricSelect = document.getElementById("metricSelect");
+  metricSelect.innerHTML = [...numericKeys]
+    .map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`)
+    .join("");
+
+  renderChart();
+  setStatus("History loaded.");
+}
+
+function renderChart() {
+  const metric = document.getElementById("metricSelect").value;
+  if (!metric || !historyRows.length) return;
+
+  const labels = historyRows.map(x => new Date(x.created_at).toLocaleDateString());
+  const values = historyRows.map(x => Number(x.snapshot?.[metric] || 0));
+
+  if (chart) chart.destroy();
+
+  chart = new Chart(document.getElementById("chart"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{
+        label: metric + " progression",
+        data: values,
+        tension: 0.35
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: "#eef2ff" } } },
+      scales: {
+        x: { ticks: { color: "#8b95ad" }, grid: { color: "rgba(255,255,255,.05)" } },
+        y: { ticks: { color: "#8b95ad" }, grid: { color: "rgba(255,255,255,.05)" } }
+      }
+    }
+  });
+}
+
+async function loadAudit() {
+  const id = document.getElementById("playerKey").value.trim();
+
+  const url = id
+    ? API + "/admin/audit?playerKey=" + encodeURIComponent(id)
+    : API + "/admin/audit";
+
+  const res = await fetch(url, { headers: authHeaders() });
+
+  if (!res.ok) {
+    setStatus("Audit failed.");
+    return;
+  }
+
+  const data = await res.json();
+
+  document.getElementById("auditList").innerHTML = data.map(log => `
+    <div class="audit-item">
+      <strong>${escapeHtml(log.action)}</strong> · ${escapeHtml(log.actor || "unknown")} · ${escapeHtml(log.target || "")}
+      <div>${new Date(log.created_at).toLocaleString()}</div>
+    </div>
+  `).join("") || "<div class='muted'>No audit logs.</div>";
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+</script>
+
+</body>
+</html>
